@@ -283,10 +283,11 @@ export const T = {
   WALL: 0,
   FLOOR: 1,
   CHASM: 2,
-  BRIDGE: 3,
+  BRIDGE_H: 3,
   SHELTER: 4,   // floor that blocks storm damage
   SLOW: 5,      // snapvine field floor
   NULLPOOL: 6,  // drains glow
+  BRIDGE_V: 7,
 } as const;
 
 export type TileVal = (typeof T)[keyof typeof T];

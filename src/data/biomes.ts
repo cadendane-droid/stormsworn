@@ -29,8 +29,8 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     nullstorm: false,
     slowPatches: true,
     palette: {
-      ambient: 0x8890b8,
-      floorBase: '#2e4038', floorAlt: '#354a3e', floorDeep: '#24332c',
+      ambient: 0xa8b0d0,
+      floorBase: '#33473e', floorAlt: '#3c5346', floorDeep: '#293a31',
       wallBase: '#274238', wallLit: '#4e7a62', wallDark: '#16251f',
       chasm: '#0a1210', chasmEdge: '#1e332a',
       glow: 0xb07ee8, particle: 0x9adfc8, fog: 0x4a6a5c,
@@ -65,7 +65,7 @@ export const BIOMES: Record<BiomeId, BiomeDef> = {
     nullstorm: true,
     slowPatches: false,
     palette: {
-      ambient: 0x786a88,
+      ambient: 0x8a7c9a,
       floorBase: '#3b3440', floorAlt: '#443c4a', floorDeep: '#2e2833',
       chasm: '#050308', chasmEdge: '#241e2a',
       wallBase: '#2c2533', wallLit: '#5a4e66', wallDark: '#161020',

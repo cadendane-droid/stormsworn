@@ -253,19 +253,21 @@ function genTileset(scene: Phaser.Scene, biome: BiomeDef): void {
     for (let i = 0; i < 3; i++) { const x = rng.int(1, L - 2), y = rng.int(1, L - 2); p.d(x, y, '#7ab858'); p.d(x, y - 1, '#568a44'); }
   }
   // --- walls by 4-bit floor-neighbor mask (N=1,E=2,S=4,W=8) ---
+  // walls read as solid dark rock: much darker than floor, lit rims on exposed edges
   for (let mask = 0; mask < 16; mask++) {
     const p = tileAt(TILE.WALL + mask);
-    p.r(0, 0, L, L, pal.wallBase);
-    p.noise(0, 0, L, L, pal.wallDark, 12, rng);
-    p.noise(0, 0, L, L, pal.wallLit, 5, rng);
-    if (mask & 4) { // floor south → front face
-      p.r(0, L - 6, L, 6, pal.wallDark);
-      p.noise(0, L - 6, L, 6, pal.wallBase, 6, rng);
+    p.r(0, 0, L, L, pal.wallDark);
+    p.noise(0, 0, L, L, pal.wallBase, 16, rng);
+    p.noise(0, 0, L, L, '#000000', 8, rng);
+    if (mask & 4) { // floor south → visible front face
+      p.r(0, L - 6, L, 6, pal.wallBase);
+      p.noise(0, L - 6, L, 6, pal.wallDark, 8, rng);
       p.r(0, L - 7, L, 1, pal.wallLit);
+      p.r(0, L - 1, L, 1, '#000000');
     }
-    if (mask & 1) p.r(0, 0, L, 1, pal.wallLit);           // floor north → top rim
-    if (mask & 2) p.r(L - 1, 0, 1, L, pal.wallLit);       // floor east
-    if (mask & 8) p.r(0, 0, 1, L, pal.wallDark);          // floor west
+    if (mask & 1) { p.r(0, 0, L, 1, pal.wallLit); p.r(0, 1, L, 1, pal.wallBase); } // top rim
+    if (mask & 2) { p.r(L - 1, 0, 1, L, pal.wallLit); }   // east rim
+    if (mask & 8) { p.r(0, 0, 1, L, pal.wallLit); }       // west rim
   }
   { // shelter slab + edge
     const p = tileAt(TILE.SHELTER);
