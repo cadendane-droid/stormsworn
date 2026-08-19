@@ -91,6 +91,7 @@ export class GameScene extends Phaser.Scene {
     this.died = false;
     this.interactables = [];
     this.zones = [];
+    this.bloomSprites = [];
     this.pylonsCharged = 0;
     this.keysHeld = 0;
     this.waygateOpen = false;
@@ -343,7 +344,7 @@ export class GameScene extends Phaser.Scene {
       }
       const s = this.add.sprite(wx, wy, tex).setDepth(wy).setPipeline('Light2D');
       if (d.kind === 'stonebloom') {
-        s.setData('bloom', true);
+        this.bloomSprites.push(s);
       } else if (d.kind === 'crystal') {
         this.lights.addLight(wx, wy - 6, 90, [0xb07ee8, 0x5fd8c8, 0x8fd457][d.variant], 0.7);
       } else if (d.kind === 'deposit') {
@@ -858,33 +859,50 @@ export class GameScene extends Phaser.Scene {
   // ==================================================================
   // MINIMAP
   // ==================================================================
+  private minimapBase?: Phaser.GameObjects.Image;
+  private minimapScale = 1;
+  private minimapOx = 0;
+  private minimapOy = 0;
+
+  /** Terrain is baked once into a canvas texture; only markers redraw per frame. */
   private buildMinimap(): void {
+    const s = this.map.size;
+    const scale = Math.min(120 / s, 2);
+    this.minimapScale = scale;
+    const w = Math.ceil(s * scale);
+    const key = 'minimap-live';
+    if (this.textures.exists(key)) this.textures.remove(key);
+    const tex = this.textures.createCanvas(key, w + 6, w + 6)!;
+    const ctx = tex.getContext();
+    ctx.fillStyle = 'rgba(7,6,13,0.7)';
+    ctx.fillRect(0, 0, w + 6, w + 6);
+    ctx.strokeStyle = '#3d3a66';
+    ctx.strokeRect(0.5, 0.5, w + 5, w + 5);
+    ctx.fillStyle = 'rgba(74,68,86,0.95)';
+    for (let y = 0; y < s; y += 2) {
+      for (let x = 0; x < s; x += 2) {
+        const v = this.map.grid[idx(x, y, s)];
+        if (v === T.FLOOR || v === T.SLOW || v === T.SHELTER || v === T.BRIDGE_H || v === T.BRIDGE_V) {
+          ctx.fillRect(3 + x * scale, 3 + y * scale, scale * 2, scale * 2);
+        }
+      }
+    }
+    tex.refresh();
+    const camW = this.scale.width / this.cameras.main.zoom;
+    this.minimapOx = camW - w - 15;
+    this.minimapOy = 12;
+    this.minimapBase = this.add.image(this.minimapOx, this.minimapOy, key)
+      .setOrigin(0).setScrollFactor(0).setDepth(979);
     this.minimap = this.add.graphics().setScrollFactor(0).setDepth(980);
   }
 
   private drawMinimap(): void {
     const g = this.minimap!;
     g.clear();
+    this.minimapBase?.setVisible(this.minimapVisible);
     if (!this.minimapVisible) return;
-    const s = this.map.size;
-    const scale = Math.min(120 / s, 2);
-    const w = s * scale;
-    const camW = this.scale.width / this.cameras.main.zoom;
-    const ox = camW - w - 12, oy = 12;
-    g.fillStyle(0x07060d, 0.65);
-    g.fillRect(ox - 3, oy - 3, w + 6, w + 6);
-    g.lineStyle(1, 0x3d3a66, 1);
-    g.strokeRect(ox - 3, oy - 3, w + 6, w + 6);
-    // terrain (coarse: sample every 2 tiles)
-    g.fillStyle(0x4a4456, 0.9);
-    for (let y = 0; y < s; y += 2) {
-      for (let x = 0; x < s; x += 2) {
-        const v = this.map.grid[idx(x, y, s)];
-        if (v === T.FLOOR || v === T.SLOW || v === T.SHELTER || v === T.BRIDGE_H || v === T.BRIDGE_V) {
-          g.fillRect(ox + x * scale, oy + y * scale, scale * 2, scale * 2);
-        }
-      }
-    }
+    const scale = this.minimapScale;
+    const ox = this.minimapOx + 3, oy = this.minimapOy + 3;
     const reveal = this.time.now < this.revealUntil;
     for (const i of this.interactables) {
       if (i.used) continue;
@@ -966,16 +984,16 @@ export class GameScene extends Phaser.Scene {
     G.meta.stats.playMs += delta;
   }
 
+  private bloomSprites: Phaser.GameObjects.Sprite[] = [];
+
   private updateDecorReactivity(): void {
-    this.children.each((obj) => {
-      const s = obj as Phaser.GameObjects.Sprite;
-      if (!s.getData || !s.getData('bloom')) return true;
+    for (const s of this.bloomSprites) {
+      if (!s.active) continue;
       const near = Phaser.Math.Distance.Between(s.x, s.y, this.player.x, this.player.y) < 42;
       const closed = near || this.storm.phase !== 'calm';
       const want = closed ? 'stonebloom-closed' : 'stonebloom-open';
       if (s.texture.key !== want) s.setTexture(want);
-      return true;
-    });
+    }
   }
 
   private onStormPhaseChanged(): void {

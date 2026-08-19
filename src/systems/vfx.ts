@@ -8,9 +8,35 @@ import { G } from '../core/state';
 export class Vfx {
   private scene: Phaser.Scene;
   private dmgPool: Phaser.GameObjects.Text[] = [];
+  // shared emitters per (texture, tint) — creating emitters per effect is far too slow
+  private emitters = new Map<string, Phaser.GameObjects.Particles.ParticleEmitter>();
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+  }
+
+  private emitterFor(tex: 'p-spark' | 'p-mote', tint: number, speed: number): Phaser.GameObjects.Particles.ParticleEmitter {
+    const key = `${tex}-${tint}-${speed > 100 ? 'f' : 's'}`;
+    let e = this.emitters.get(key);
+    if (!e || !e.active) {
+      e = this.scene.add.particles(0, 0, tex, {
+        speed: { min: speed * 0.4, max: speed },
+        lifespan: { min: 200, max: 480 },
+        scale: { start: tex === 'p-spark' ? 0.9 : 0.8, end: 0 },
+        alpha: tex === 'p-mote' ? { start: 0.7, end: 0 } : 1,
+        tint,
+        blendMode: Phaser.BlendModes.ADD,
+        emitting: false,
+      }).setDepth(860);
+      this.emitters.set(key, e);
+      // keep the pool bounded
+      if (this.emitters.size > 24) {
+        const first = this.emitters.keys().next().value as string;
+        this.emitters.get(first)?.destroy();
+        this.emitters.delete(first);
+      }
+    }
+    return e;
   }
 
   // ---------------- camera ----------------
@@ -77,23 +103,11 @@ export class Vfx {
   }
 
   burst(x: number, y: number, tint: number, count = 10, speed = 90): void {
-    const e = this.scene.add.particles(x, y, 'p-spark', {
-      speed: { min: speed * 0.4, max: speed }, lifespan: { min: 200, max: 450 },
-      scale: { start: 0.9, end: 0 }, quantity: count, tint,
-      blendMode: Phaser.BlendModes.ADD, emitting: false,
-    }).setDepth(860);
-    e.explode(count);
-    this.scene.time.delayedCall(600, () => e.destroy());
+    this.emitterFor('p-spark', tint, speed).explode(count, x, y);
   }
 
   softPuff(x: number, y: number, tint: number, count = 6): void {
-    const e = this.scene.add.particles(x, y, 'p-mote', {
-      speed: { min: 10, max: 40 }, lifespan: { min: 250, max: 500 },
-      scale: { start: 0.8, end: 0 }, alpha: { start: 0.7, end: 0 }, quantity: count, tint,
-      blendMode: Phaser.BlendModes.ADD, emitting: false,
-    }).setDepth(830);
-    e.explode(count);
-    this.scene.time.delayedCall(650, () => e.destroy());
+    this.emitterFor('p-mote', tint, 40).explode(count, x, y);
   }
 
   /** Enemy death: shatter into sparks + fading corpse ghost. */

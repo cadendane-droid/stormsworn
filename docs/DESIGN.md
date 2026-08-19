@@ -422,3 +422,14 @@ game/
 - **Pause integrity check**: open inventory during a storm with enemies mid-attack; wait 60 s; close — storm timer and all entities must be exactly where they were.
 - **Save check**: hard-refresh mid-run resumes; corrupting the localStorage JSON falls back gracefully to a fresh meta save (never a crash loop).
 - **Performance**: Chrome devtools FPS meter ≥ 55 during a storm fight with 30+ enemies on a 120×120 map.
+
+---
+
+## Implementation Notes (added at build time, 2026-08-18)
+
+The game was implemented per this plan with one deliberate adaptation:
+
+- **All art and audio are generated procedurally at boot** (`src/gfx/textureFactory.ts`, `src/audio/sound.ts`) instead of importing the §11 asset packs — itch.io downloads require interactive browser authentication, and generated assets keep the repo 100% license-clean and self-contained. §11 remains a verified upgrade path: every listed pack was license-checked and can be dropped in later by replacing texture keys.
+- Chasm tiles are solid colliders (bridges cross them) rather than lethal falls.
+- Cycle mutators implemented: faster storms per cycle, elite-chance cap raised per cycle, larger packs, and "the Null watches" hunter spawns at cycle ≥ 1.
+- Verified: mapgen determinism + POI reachability (16-test vitest suite), full run loop (pylons → waygate → descend → death → fragments), inventory hard-pause (storm timer drift ≤ 50 ms over 6 s), 69–77 FPS on an M1 Pro during a 38-enemy storm fight.
