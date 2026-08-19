@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>STORMSWORN</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #07060d; overflow: hidden;
+    }
+    #game {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+    #boot-msg {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #5fd8c8; font-family: monospace; font-size: 14px; letter-spacing: 2px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="boot-msg">THE STORM GATHERS…</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
